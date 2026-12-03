@@ -139,6 +139,12 @@ namespace MathApp.Core
                         if (double.IsNaN(input)) return null;
                         return ProcessNonlinearFirstOrderFilter(tool, input);
                     }
+                case ToolType.ADC2:
+                    {
+                        double input = GetInputValue(tool, InputType.A, tools, connections, results);
+                        if (double.IsNaN(input)) return null;
+                        return ProcessAdc2(tool, input);
+                    }
                 case ToolType.SubSystem:
                     return CalculateSubSystem(tool, tools, connections, results);
             }
@@ -342,6 +348,13 @@ namespace MathApp.Core
                         if (double.IsNaN(input)) return null;
                         return ProcessNonlinearFirstOrderFilter(tool, input);
                     }
+                case ToolType.ADC2:
+                    {
+                        double input = GetInternalInputValue(
+                            tool, InputType.A, tools, conns, results, portValues);
+                        if (double.IsNaN(input)) return null;
+                        return ProcessAdc2(tool, input);
+                    }
                 case ToolType.SubSystem:
                     return CalculateSubSystem(tool, tools, conns, results);
             }
@@ -525,6 +538,73 @@ namespace MathApp.Core
                         $"{name}: значения X должны быть уникальными.");
             }
         }
+
+        /// <summary>
+        /// АЦП 2-го порядка: аналоговое ядро acp2, затем квантование как у обычного АЦП.
+        /// Если шаг схемы больше устойчивого шага ядра, интегрирование идёт подшагами.
+        /// </summary>
+        internal double ProcessAdc2(MathTool tool, double input)
+        {
+            if (tool.BitResolution < 1 || tool.BitResolution > 24)
+                throw new InvalidOperationException("АЦП 2: разрядность должна быть от 1 до 24.");
+            if (tool.ReferenceVoltage <= 0.0 || double.IsNaN(tool.ReferenceVoltage) ||
+                double.IsInfinity(tool.ReferenceVoltage))
+                throw new InvalidOperationException("АЦП 2: опорное напряжение должно быть положительным конечным числом.");
+            if (tool.Adc2Rho <= 0.0 || tool.Adc2C <= 0.0 || tool.Adc2R <= 0.0 || tool.Adc2L <= 0.0 ||
+                double.IsNaN(tool.Adc2Rho) || double.IsNaN(tool.Adc2C) ||
+                double.IsNaN(tool.Adc2R) || double.IsNaN(tool.Adc2L))
+                throw new InvalidOperationException("АЦП 2: ρ, C, R и L должны быть положительными конечными числами.");
+
+            double dt = TimeStep;
+            if (dt <= 0.0 || double.IsNaN(dt) || double.IsInfinity(dt))
+                throw new InvalidOperationException("Шаг моделирования dt должен быть больше нуля.");
+
+            acp2 kernel = tool.Adc2Kernel;
+            if (kernel == null)
+            {
+                kernel = new acp2(tool.Adc2Rho, dt)
+                {
+                    C = tool.Adc2C,
+                    R = tool.Adc2R,
+                    L = tool.Adc2L,
+                    Mode = ModelMode.Linear
+                };
+                kernel.Reset();
+                tool.Adc2Kernel = kernel;
+            }
+
+            bool changed = kernel.Rho != tool.Adc2Rho || kernel.C != tool.Adc2C ||
+                           kernel.R != tool.Adc2R || kernel.L != tool.Adc2L;
+            kernel.Rho = tool.Adc2Rho;
+            kernel.C = tool.Adc2C;
+            kernel.R = tool.Adc2R;
+            kernel.L = tool.Adc2L;
+            kernel.Mode = ModelMode.Linear;
+            if (changed) kernel.Reset();
+
+            double stable = kernel.MaxStableDeltaT;
+            double step = dt;
+            int repeats = 1;
+            if (stable > 0.0 && dt > stable)
+            {
+                step = stable * 0.5;
+                repeats = (int)Math.Ceiling(dt / step);
+                // Быстрое ядро (пФ/нГн) успевает установиться за сотни своих шагов.
+                if (repeats > 500) repeats = 500;
+            }
+
+            kernel.DeltaT = step;
+            double analog = input;
+            for (int i = 0; i < repeats; i++)
+                analog = kernel.Process(input);
+
+            int levels = (int)Math.Pow(2, tool.BitResolution);
+            double norm = analog / tool.ReferenceVoltage;
+            norm = Math.Max(-1.0, Math.Min(1.0, norm));
+            double quantized = Math.Round(norm * (levels - 1)) / (levels - 1);
+            return quantized * tool.ReferenceVoltage;
+        }
+
         public double ProcessSpecialTool(MathTool tool, double input)
         {
             switch (tool.Type)

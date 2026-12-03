@@ -271,6 +271,20 @@ namespace MathApp
                 tool = new MathTool { Position = realPos, Type = ToolType.ProbingObject, Size = new Size(175, 95), Name = "Объект зондирования" };
             else if (toolType.Contains("Объект"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
+            else if (toolType.Contains("АЦП 2"))
+                tool = new MathTool
+                {
+                    Position = realPos,
+                    Type = ToolType.ADC2,
+                    Size = new Size(150, 90),
+                    Name = "АЦП 2-го порядка",
+                    BitResolution = 12,
+                    ReferenceVoltage = 5.0,
+                    Adc2Rho = 50.0,
+                    Adc2C = 70e-12,
+                    Adc2R = 50.0,
+                    Adc2L = 90e-9
+                };
 
 if (tool != null)
             {
@@ -328,6 +342,8 @@ if (tool != null)
                     blockRenderer.DrawObjectTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.ADC)
                     blockRenderer.DrawADCTool(g, tool, selectedTool);
+                else if (tool.Type == ToolType.ADC2)
+                    blockRenderer.DrawADC2Tool(g, tool, selectedTool);
                 else
                     blockRenderer.DrawMathTool(g, tool, selectedTool);
 

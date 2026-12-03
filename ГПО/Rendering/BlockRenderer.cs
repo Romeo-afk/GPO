@@ -370,6 +370,21 @@ namespace MathApp.Rendering
             g.DrawString("АЦП", _nameFont, Brushes.Black, rect.X + rect.Width / 2 - 15, rect.Y + rect.Height / 2 - 8);
         }
 
+        public void DrawADC2Tool(Graphics g, MathTool tool, MathTool selectedTool)
+        {
+            Rectangle rect = new Rectangle(tool.Position, tool.Size);
+            DrawShadow(g, rect);
+            using (var brush = new SolidBrush(Color.FromArgb(250, 250, 255)))
+                g.FillRectangle(brush, rect);
+            using (var pen = new Pen(selectedTool == tool ? Color.FromArgb(0, 120, 215) : Color.FromArgb(180, 180, 180), selectedTool == tool ? 2 : 1))
+                g.DrawRectangle(pen, rect);
+
+            DrawBlockId(g, rect, tool.BlockId);
+            g.DrawString("АЦП 2", _nameFont, Brushes.Black, rect.X + 28, rect.Y + rect.Height / 2 - 18);
+            g.DrawString($"{tool.BitResolution} бит  ρ={tool.Adc2Rho:G4}", _paramFont, Brushes.DarkGray,
+                rect.X + 8, rect.Y + rect.Height - 22);
+        }
+
         public void DrawConnectionPoints(Graphics g, MathTool tool, IEnumerable<Connection> connections)
         {
             if (tool.Type == ToolType.CombinedChart) return;

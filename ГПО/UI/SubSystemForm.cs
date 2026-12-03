@@ -397,6 +397,20 @@ namespace MathApp.UI
             if (type.Contains("Канал")) return new MathTool { Position = position, Type = ToolType.Channel, Size = new Size(100, 80), Name = "Канал", Distance = 1000, Attenuation = 0.01 };
             if (type == "Объект зондирования") return new MathTool { Position = position, Type = ToolType.ProbingObject, Size = new Size(175, 95), Name = type };
             if (type.Contains("Объект")) return new MathTool { Position = position, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
+            if (type.Contains("АЦП 2"))
+                return new MathTool
+                {
+                    Position = position,
+                    Type = ToolType.ADC2,
+                    Size = new Size(150, 90),
+                    Name = "АЦП 2-го порядка",
+                    BitResolution = 12,
+                    ReferenceVoltage = 5.0,
+                    Adc2Rho = 50.0,
+                    Adc2C = 70e-12,
+                    Adc2R = 50.0,
+                    Adc2L = 90e-9
+                };
             if (type.Contains("АЦП")) return new MathTool { Position = position, Type = ToolType.ADC, Size = new Size(100, 80), Name = "АЦП", BitResolution = 12, SamplingRate = 10000, QuantizationStep = 0.001, DynamicRange = 120, ReferenceVoltage = 5.0 };
             return null;
         }
@@ -459,6 +473,7 @@ namespace MathApp.UI
                 case ToolType.ProbingObject: _blockRenderer.DrawProbingObjectTool(g, tool, _selectedTool); break;
                 case ToolType.Object: _blockRenderer.DrawObjectTool(g, tool, _selectedTool); break;
                 case ToolType.ADC: _blockRenderer.DrawADCTool(g, tool, _selectedTool); break;
+                case ToolType.ADC2: _blockRenderer.DrawADC2Tool(g, tool, _selectedTool); break;
                 default: _blockRenderer.DrawMathTool(g, tool, _selectedTool); break;
             }
         }

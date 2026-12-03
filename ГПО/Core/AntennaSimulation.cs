@@ -307,6 +307,7 @@ namespace MathApp.Core
                     n.State = i == 0 ? a : n.State + (a - n.State) * (0.1 / Math.Max(t.TimeConstant, 1e-6)); return n.State;
                 case ToolType.NonlinearFirstOrderFilter: return engine.ProcessNonlinearFirstOrderFilter(t, RequireReal(n, a));
                 case ToolType.ADC: return engine.ProcessSpecialTool(t, RequireReal(n, a));
+                case ToolType.ADC2: return engine.ProcessAdc2(t, RequireReal(n, a));
                 default: throw new InvalidOperationException("Неподдерживаемый тип блока: " + n.Name);
             }
         }

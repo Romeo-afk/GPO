@@ -35,6 +35,10 @@ namespace MathApp.UI
         private TextBox _txtBitResolution;
         private TextBox _txtSamplingRate;
         private TextBox _txtReferenceVoltage;
+        private TextBox _txtAdc2Rho;
+        private TextBox _txtAdc2C;
+        private TextBox _txtAdc2R;
+        private TextBox _txtAdc2L;
         private TextBox _txtStepSize;
 
         private ComboBox _cmbFileMode;
@@ -91,6 +95,10 @@ namespace MathApp.UI
             _txtBitResolution = CreateNumericTextBox("12", 1, 24);
             _txtSamplingRate = CreateEngineeringTextBox("10000", "Hz");
             _txtReferenceVoltage = CreateEngineeringTextBox("5", "V");
+            _txtAdc2Rho = CreateEngineeringTextBox("50", "Ω");
+            _txtAdc2C = CreateEngineeringTextBox("70 pF", "F");
+            _txtAdc2R = CreateEngineeringTextBox("50", "Ω");
+            _txtAdc2L = CreateEngineeringTextBox("90 nH", "H");
             _txtStepSize = CreateEngineeringTextBox("0.01", "s");
 
             _cmbFileMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, BackColor = Color.White, ForeColor = Color.Black };
@@ -129,6 +137,10 @@ namespace MathApp.UI
             _txtBitResolution.Leave += (s, e) => { if (!_switchingBlock) ApplyBitResolution(); };
             _txtSamplingRate.Leave += (s, e) => { if (!_switchingBlock) ApplySamplingRate(); };
             _txtReferenceVoltage.Leave += (s, e) => { if (!_switchingBlock) ApplyReferenceVoltage(); };
+            _txtAdc2Rho.Leave += (s, e) => { if (!_switchingBlock) ApplyAdc2Rho(); };
+            _txtAdc2C.Leave += (s, e) => { if (!_switchingBlock) ApplyAdc2C(); };
+            _txtAdc2R.Leave += (s, e) => { if (!_switchingBlock) ApplyAdc2R(); };
+            _txtAdc2L.Leave += (s, e) => { if (!_switchingBlock) ApplyAdc2L(); };
             _txtStepSize.Leave += (s, e) => { if (!_switchingBlock) ApplyStepSize(); };
         }
 
@@ -588,6 +600,34 @@ namespace MathApp.UI
             }
         }
 
+        private void ApplyPositiveAdc2(TextBox box, string unit, string title, Action<double> assign)
+        {
+            if (_selectedTool == null || _selectedTool.Type != ToolType.ADC2) return;
+            double current = 0;
+            if (box == _txtAdc2Rho) current = _selectedTool.Adc2Rho;
+            else if (box == _txtAdc2C) current = _selectedTool.Adc2C;
+            else if (box == _txtAdc2R) current = _selectedTool.Adc2R;
+            else current = _selectedTool.Adc2L;
+
+            double v = ParseEngineering(box.Text, current, unit);
+            if (v <= 0.0 || double.IsNaN(v) || double.IsInfinity(v))
+            {
+                MessageBox.Show(title + " должно быть больше нуля.",
+                    "Некорректный параметр АЦП 2", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                box.Text = FormatEngineering(current, unit);
+                return;
+            }
+            assign(v);
+            box.Text = FormatEngineering(v, unit);
+            if (_selectedTool.Adc2Kernel != null) _selectedTool.Adc2Kernel.Reset();
+            ParametersChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ApplyAdc2Rho() => ApplyPositiveAdc2(_txtAdc2Rho, "Ω", "ρ", v => _selectedTool.Adc2Rho = v);
+        private void ApplyAdc2C() => ApplyPositiveAdc2(_txtAdc2C, "F", "C", v => _selectedTool.Adc2C = v);
+        private void ApplyAdc2R() => ApplyPositiveAdc2(_txtAdc2R, "Ω", "R", v => _selectedTool.Adc2R = v);
+        private void ApplyAdc2L() => ApplyPositiveAdc2(_txtAdc2L, "H", "L", v => _selectedTool.Adc2L = v);
+
         // ============ UI ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ============
 
         private Panel CreateBlockPanel(string title, int blockId)
@@ -708,6 +748,10 @@ namespace MathApp.UI
             if (IsCurrentField(_txtBitResolution)) ApplyBitResolution();
             if (IsCurrentField(_txtSamplingRate)) ApplySamplingRate();
             if (IsCurrentField(_txtReferenceVoltage)) ApplyReferenceVoltage();
+            if (IsCurrentField(_txtAdc2Rho)) ApplyAdc2Rho();
+            if (IsCurrentField(_txtAdc2C)) ApplyAdc2C();
+            if (IsCurrentField(_txtAdc2R)) ApplyAdc2R();
+            if (IsCurrentField(_txtAdc2L)) ApplyAdc2L();
             if (IsCurrentField(_txtStepSize)) ApplyStepSize();
         }
         private string GetBlockTitle(MathTool tool)
@@ -750,6 +794,7 @@ namespace MathApp.UI
                 case ToolType.ProbingObject: return "Объект зондирования";
                 case ToolType.Object: return "🎯 Объект (РЛС)";
                 case ToolType.ADC: return "🔢 АЦП";
+                case ToolType.ADC2: return "АЦП 2-го порядка";
                 case ToolType.NonlinearFirstOrderFilter:
                     return "Нелинейная инерционная модель первого порядка";                case ToolType.SubSystem: return "🧩 Подсистема";
                 default: return "Блок";
@@ -1280,6 +1325,22 @@ namespace MathApp.UI
                 AddParameter(blockPanel, "Разрядность (бит):", _txtBitResolution, ref yPos);
                 AddParameter(blockPanel, "Частота (Гц):", _txtSamplingRate, ref yPos);
                 AddParameter(blockPanel, "Опорное напряжение (В):", _txtReferenceVoltage, ref yPos);
+            }
+
+            else if (tool.Type == ToolType.ADC2)
+            {
+                _txtBitResolution.Text = tool.BitResolution.ToString();
+                _txtReferenceVoltage.Text = FormatEngineering(tool.ReferenceVoltage, "V");
+                _txtAdc2Rho.Text = FormatEngineering(tool.Adc2Rho, "Ω");
+                _txtAdc2C.Text = FormatEngineering(tool.Adc2C, "F");
+                _txtAdc2R.Text = FormatEngineering(tool.Adc2R, "Ω");
+                _txtAdc2L.Text = FormatEngineering(tool.Adc2L, "H");
+                AddParameter(blockPanel, "Разрядность (бит):", _txtBitResolution, ref yPos);
+                AddParameter(blockPanel, "Опорное напряжение (В):", _txtReferenceVoltage, ref yPos);
+                AddParameter(blockPanel, "ρ (Ом):", _txtAdc2Rho, ref yPos);
+                AddParameter(blockPanel, "C (Ф):", _txtAdc2C, ref yPos);
+                AddParameter(blockPanel, "R (Ом):", _txtAdc2R, ref yPos);
+                AddParameter(blockPanel, "L (Гн):", _txtAdc2L, ref yPos);
             }
 
             // Подсистема

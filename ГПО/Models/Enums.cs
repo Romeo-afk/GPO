@@ -35,6 +35,7 @@ namespace MathApp.Models
         Channel,        // Канал связи
         Object,         // Объект (РЛС)
         ADC,            // Аналого-цифровой преобразователь
+        ADC2,           // АЦП 2-го порядка (модель из Mikhalich007)
         NonlinearFirstOrderFilter, // Нелинейный рекурсивный фильтр 1 порядка
         SubSystem,      // Подсистема
         Port,           // Порт

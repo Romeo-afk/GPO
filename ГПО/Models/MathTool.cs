@@ -80,6 +80,13 @@ namespace MathApp.Models
         public double DynamicRange { get; set; } = 120.0;
         public double ReferenceVoltage { get; set; } = 5.0;
 
+        // АЦП 2-го порядка (ядро acp2)
+        public double Adc2Rho { get; set; } = 50.0;
+        public double Adc2C { get; set; } = 70e-12;
+        public double Adc2R { get; set; } = 50.0;
+        public double Adc2L { get; set; } = 90e-9;
+        public acp2 Adc2Kernel { get; set; }
+
         // Интегратор / Дифференциатор / Интерполятор / Файл
         public double IntegralValue { get; set; } = 0;
         public double PreviousInput { get; set; } = 0;
@@ -151,6 +158,8 @@ namespace MathApp.Models
             FilterPreviousIR = 0.0;
             FilterCharge = 0.0;
             FilterLastUOut = 0.0;
+
+            Adc2Kernel?.Reset();
         }
     }
 
